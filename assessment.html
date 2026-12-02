@@ -106,6 +106,10 @@ body{font-family:'DM Sans',sans-serif;background:var(--off-white);color:var(--te
 .email-submitting-msg{font-size:13px;color:var(--muted);margin-top:12px;text-align:center;display:none}
 .email-submitting-msg.visible{display:block}
 .email-privacy{font-size:12px;color:var(--muted);margin-top:14px}
+.email-privacy a{color:inherit;text-decoration:underline}
+.email-optin-lead{font-size:14px;color:var(--text);line-height:1.6;margin-bottom:12px;text-align:left}
+.email-optin{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:13px;color:var(--text);line-height:1.5;margin:4px 0 18px;cursor:pointer}
+.email-optin input{margin-top:3px;flex-shrink:0}
 
 #screen-results{background:var(--off-white);min-height:100vh;padding-bottom:80px}
 .results-hero{background:var(--navy);padding:60px 24px 80px;text-align:center;position:relative;overflow:hidden}
@@ -311,13 +315,15 @@ body{font-family:'DM Sans',sans-serif;background:var(--off-white);color:var(--te
   <div class="email-card">
     <div class="email-card-icon">&#10003;</div>
     <h2>Your results are ready</h2>
-    <p class="email-intro">Enter your email below. We will send you a full breakdown of your quadrant type, plus practical steps to develop from where you are.</p>
+    <p class="email-intro">Your quadrant type, your scores and a development plan are one click away.</p>
     <div class="email-value">Your quadrant type and scores<br>A personalised development plan<br>Practical actions for this week, this month, and this year</div>
-    <input type="email" class="email-input" id="email-input" placeholder="your@email.com" onkeydown="if(event.key==='Enter')submitEmail()">
-    <div class="email-error-msg" id="email-error">Please enter a valid email address.</div>
-    <button class="btn-email-submit" id="btn-email-submit" onclick="submitEmail()">Send me my results</button>
-    <div class="email-submitting-msg" id="email-submitting">Sending — one moment...</div>
-    <p class="email-privacy">No spam. Unsubscribe at any time.</p>
+    <p class="email-optin-lead">Want more? Join the Presentation Guru newsletter for practical ideas on presenting and charisma from Jim Harvey. This is optional.</p>
+    <input type="email" class="email-input" id="email-input" placeholder="your@email.com (optional)" onkeydown="if(event.key==='Enter')submitEmail()">
+    <div class="email-error-msg" id="email-error">Please enter a valid email address, or untick the box.</div>
+    <label class="email-optin"><input type="checkbox" id="email-optin"> Yes, send me the Presentation Guru newsletter. I can unsubscribe at any time.</label>
+    <button class="btn-email-submit" id="btn-email-submit" onclick="submitEmail()">Show my results</button>
+    <div class="email-submitting-msg" id="email-submitting">One moment...</div>
+    <p class="email-privacy">We only add you to the list if you tick the box. <a href="https://www.presentation-guru.com/privacy-policy/" target="_blank" rel="noopener">Privacy</a>.</p>
   </div>
 </section>
 
@@ -396,7 +402,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--off-white);color:var(--te
 </section>
 
 <script>
-const MAILCHIMP_ACTION = 'https://YOUR_MAILCHIMP_FORM_ACTION_URL_HERE';
+const MAILCHIMP_ACTION = 'https://jim-harvey.us5.list-manage.com/subscribe/post?u=816f112ee06e3f52ea77a1f2a&id=7ed36e13c8';
 const MAILCHIMP_FIELD  = 'EMAIL';
 
 function openModal(){document.getElementById('book-modal').classList.add('active');document.body.style.overflow='hidden';}
@@ -643,21 +649,26 @@ function goToEmail() {
 }
 
 function submitEmail() {
+  // The newsletter is optional. Results show either way; the address goes to
+  // Mailchimp only when the box is ticked (UK PECR: a clear, separate opt-in).
   var inp = document.getElementById('email-input');
   var err = document.getElementById('email-error');
   var btn = document.getElementById('btn-email-submit');
   var ldg = document.getElementById('email-submitting');
+  var optin = document.getElementById('email-optin').checked;
   var email = inp.value.trim();
+  if (!optin) { showResults(); return; }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     inp.classList.add('error'); err.classList.add('visible'); inp.focus(); return;
   }
   inp.classList.remove('error'); err.classList.remove('visible');
-  btn.disabled = true; btn.textContent = 'Sending...'; ldg.classList.add('visible');
+  btn.disabled = true; ldg.classList.add('visible');
+  if (typeof gtag !== 'undefined') { gtag('event', 'newsletter_optin', { event_category: 'OSCI' }); }
   var url = MAILCHIMP_ACTION.replace('/post?','/post-json?') + '&' + MAILCHIMP_FIELD + '=' + encodeURIComponent(email) + '&c=mcDone';
   var s = document.createElement('script');
   window.mcDone = function() { s.remove(); delete window.mcDone; showResults(); };
   s.src = url;
-  s.onerror = function() { s.remove(); delete window.mcDone; showResults(); };
+  s.onerror = function() { console.error('[mailchimp] subscribe failed'); s.remove(); delete window.mcDone; showResults(); };
   document.head.appendChild(s);
   setTimeout(function() { if (window.mcDone) { delete window.mcDone; showResults(); } }, 4000);
 }
